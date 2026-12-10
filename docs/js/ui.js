@@ -110,6 +110,7 @@ export function dialog(title, ...content) {
   box.addEventListener("close", () => box.remove());
   document.body.append(box);
   box.showModal();
+  box.querySelector("input")?.focus();
   return close;
 }
 

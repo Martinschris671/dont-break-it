@@ -4,7 +4,7 @@
 
 **Keep one habit with your friends, family or team. If the group misses a day, everyone loses the streak.**
 
-[**Open the website**](https://martinschris671.github.io/dont-break-it/) · [See it on chain](https://onyx.testnets.gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit/v2) · [How it works](#how-it-works) · [Try it](#try-it-in-5-minutes) · [For developers](#for-developers)
+[**Open the website**](https://martinschris671.github.io/dont-break-it/) · [**Watch the video**](https://www.youtube.com/watch?v=o0LcKJWiQpE) · [See it on chain](https://onyx.testnets.gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit/v2) · [How it works](#how-it-works) · [Try it](#try-it-in-5-minutes) · [For developers](#for-developers)
 
 Built in [Gno](https://docs.gno.land) for the Gnome Tavern Hackathon. Live on the Onyx testnet.
 
