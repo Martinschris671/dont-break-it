@@ -1,9 +1,11 @@
-// Package dontbreakit keeps streaks that belong to two people.
+// Package dontbreakit keeps streaks that belong to a group of people.
 //
-// Pick a habit and invite a friend. Every day (UTC) you both check in and confirm
-// each other. If either of you misses a day, you both lose the streak.
+// Friends, families and teams make a circle of 2 to 8 people around one habit.
+// Every day they check in and confirm each other. If too many of them miss a
+// day, the whole circle loses the streak.
 //
-// The realm has no owner: nobody can edit a streak or stop the app.
+// The realm has no owner: nobody can edit a streak, change a circle's rules or
+// stop the app.
 package dontbreakit
 
 import (
@@ -19,88 +21,129 @@ import (
 const (
 	maxHabit = 60
 	maxNote  = 140
+	maxName  = 20
 )
 
 var (
-	home   string   // this realm's path on gnoweb
-	count  int      // number of pacts ever made
-	pacts  avl.Tree // padded id -> *Pact
-	byUser avl.Tree // address + "/" + padded id -> *Pact
+	home    string   // this realm's path on gnoweb
+	count   int      // number of circles ever made
+	circles avl.Tree // padded id -> *Circle
+	byUser  avl.Tree // address + "/" + padded id -> *Circle they joined
+	invites avl.Tree // address + "/" + padded id -> *Circle they can join
 )
 
 func init(cur realm) {
 	home = strings.TrimPrefix(cur.PkgPath(), "gno.land")
 }
 
-// NewPact invites a friend to share a habit and returns the pact's id.
-func NewPact(cur realm, friend address, habit string) int {
+// NewCircle makes a circle and returns its id. Friends are wallet addresses separated
+// by commas. The timezone looks like "+1". Grace is how many hours after midnight a
+// check-in still counts for yesterday. Misses is how many people may miss a day.
+func NewCircle(cur realm, habit, friends, timezone string, grace, misses int) int {
 	me := caller(cur)
-	if !friend.IsValid() {
-		panic("that friend address is not valid")
+	c := &Circle{
+		ID:      count + 1,
+		Habit:   clean(habit, maxHabit, "the habit"),
+		Founder: me,
+		Rules:   newRules(timezone, grace, misses),
+		Status:  Forming,
+		Members: []member{{Who: me}},
 	}
-	if friend == me {
-		panic("a pact needs two different people")
+	for _, f := range strings.Split(strings.ReplaceAll(friends, " ", ","), ",") {
+		if f != "" {
+			c.invite(me, address(f))
+		}
 	}
-	habit = clean(habit, maxHabit, "the habit")
 	count++
-	p := &Pact{ID: count, Habit: habit, A: me, B: friend, Status: Waiting}
-	pacts.Set(key(count), p)
-	byUser.Set(me.String()+"/"+key(count), p)
-	byUser.Set(friend.String()+"/"+key(count), p)
-	emit("PactCreated", p, me)
-	return count
-}
-
-// Accept starts a pact you were invited to.
-func Accept(cur realm, id int) {
-	me := caller(cur)
-	p := mustGet(id)
-	if p.B != me {
-		panic("this invite is not for you")
+	circles.Set(key(c.ID), c)
+	byUser.Set(mine(me, c), c)
+	for _, who := range c.Invited {
+		invites.Set(mine(who, c), c)
 	}
-	if p.Status != Waiting {
-		panic("this invite was already answered")
-	}
-	p.start(today())
-	emit("PactStarted", p, me)
+	emit("CircleMade", c, me)
+	return c.ID
 }
 
-// CheckIn records that you did your habit today. The note tells your friend what you did.
-func CheckIn(cur realm, id int, note string) {
+// Invite asks one more person to join. Only the founder can invite.
+func Invite(cur realm, id int, friend address) {
 	me := caller(cur)
-	p := mustGet(id)
-	p.checkIn(me, clean(note, maxNote, "the note"), today())
-	emit("CheckedIn", p, me)
+	c := mustGet(id)
+	c.invite(me, friend)
+	invites.Set(mine(friend, c), c)
+	emit("Invited", c, friend)
 }
 
-// Confirm says your friend really did it, and returns the shared streak.
-func Confirm(cur realm, id int) int {
+// Join accepts an invite and the circle's rules.
+func Join(cur realm, id int) {
 	me := caller(cur)
-	p := mustGet(id)
-	grew := p.confirm(me, today())
-	emit("Confirmed", p, me)
-	if grew {
-		emit("StreakGrew", p, me)
-	}
-	return p.Streak
+	c := mustGet(id)
+	c.join(me, c.now())
+	invites.Remove(mine(me, c))
+	byUser.Set(mine(me, c), c)
+	emit("Joined", c, me)
 }
 
-// Leave ends a pact, turns down an invite, or takes one back.
+// Leave takes you out of a circle, or turns down an invite.
 func Leave(cur realm, id int) {
 	me := caller(cur)
-	p := mustGet(id)
-	p.leave(me)
-	emit("PactEnded", p, me)
+	c := mustGet(id)
+	c.leave(me, c.now())
+	invites.Remove(mine(me, c))
+	if c.Status != Ended {
+		byUser.Remove(mine(me, c))
+	}
+	emit("Left", c, me)
 }
 
-// StreakOf returns a pact's streak today. Other realms can use it to reward pairs.
+// CheckIn records that you did your habit. The note tells your circle what you did.
+func CheckIn(cur realm, id int, note string) {
+	me := caller(cur)
+	c := mustGet(id)
+	c.checkIn(me, clean(note, maxNote, "the note"), c.now())
+	emit("CheckedIn", c, me)
+}
+
+// Confirm says that someone in your circle really did it. It also takes back a dispute.
+// The day is "today" or "yesterday".
+func Confirm(cur realm, id int, who address, day string) {
+	me := caller(cur)
+	c := mustGet(id)
+	c.confirm(me, who, day, c.now())
+	emit("Confirmed", c, me)
+}
+
+// ConfirmAll confirms everyone you have not voted on yet.
+func ConfirmAll(cur realm, id int) {
+	me := caller(cur)
+	c := mustGet(id)
+	c.confirmAll(me, c.now())
+	emit("Confirmed", c, me)
+}
+
+// Dispute says that a check-in is not right. The day is "today" or "yesterday".
+func Dispute(cur realm, id int, who address, day, reason string) {
+	me := caller(cur)
+	c := mustGet(id)
+	c.dispute(me, who, day, clean(reason, maxNote, "the reason"), c.now())
+	emit("Disputed", c, me)
+}
+
+// StreakOf returns a circle's streak, with the days that are still open to dispute.
 func StreakOf(id int) int {
-	p := mustGet(id).asOf(today())
-	return p.Streak
+	c := mustGet(id)
+	s := c.standing(c.now())
+	return s.Streak
 }
 
-// IsPartner reports whether someone belongs to a pact.
-func IsPartner(id int, who address) bool { return mustGet(id).has(who) }
+// FinalStreakOf returns a circle's streak without the days that can still change.
+func FinalStreakOf(id int) int {
+	c := mustGet(id)
+	s := c.asOf(c.now())
+	return s.Streak
+}
+
+// IsMember reports whether someone belongs to a circle.
+func IsMember(id int, who address) bool { return mustGet(id).isMember(who) }
 
 func caller(cur realm) address {
 	if !cur.Previous().IsUserCall() {
@@ -108,6 +151,9 @@ func caller(cur realm) address {
 	}
 	return cur.Previous().Address()
 }
+
+// now is the current moment in the circle's timezone.
+func (c *Circle) now() moment { return c.Rules.at(time.Now().Unix()) }
 
 // clean trims text from a user and rejects it if nothing readable is left.
 func clean(s string, max int, what string) string {
@@ -118,30 +164,47 @@ func clean(s string, max int, what string) string {
 	return s
 }
 
-func emit(event string, p *Pact, by address) {
-	chain.Emit(event, "id", strconv.Itoa(p.ID), "by", by.String(), "streak", strconv.Itoa(p.Streak))
+// emit ends every change to a circle: it updates the records and leaves a trace on chain.
+func emit(event string, c *Circle, who address) {
+	c.save()
+	chain.Emit(event, "id", strconv.Itoa(c.ID), "who", who.String())
 }
 
-func mustGet(id int) *Pact {
-	v := pacts.Get(key(id))
+func mustGet(id int) *Circle {
+	v := circles.Get(key(id))
 	if v == nil {
-		panic("no such pact")
+		panic("no such circle")
 	}
-	return v.(*Pact)
+	return v.(*Circle)
 }
 
-// pactsOf returns someone's newest pacts as they stand today.
-func pactsOf(who string, limit int) []Pact {
-	var list []Pact
-	// "0" is the character after "/", so this range holds all of their pacts.
-	byUser.ReverseIterate(who+"/", who+"0", func(_ string, v any) bool {
-		list = append(list, v.(*Pact).asOf(today()))
-		return len(list) >= limit
-	})
+// mine is the place of a circle on someone's lists.
+func mine(who address, c *Circle) string { return who.String() + "/" + key(c.ID) }
+
+// circlesOf returns someone's newest circles.
+func circlesOf(who address) []*Circle { return newest(&byUser, who) }
+
+// invitesOf returns someone's newest open invites. They are kept apart, so that
+// nobody can bury your circles under invites.
+func invitesOf(who address) []*Circle {
+	var list []*Circle
+	for _, c := range newest(&invites, who) {
+		if c.Status != Ended {
+			list = append(list, c)
+		}
+	}
 	return list
 }
 
-func today() int64 { return time.Now().Unix() / 86400 }
+func newest(tree *avl.Tree, who address) []*Circle {
+	var list []*Circle
+	// "0" is the character after "/", so this range holds everything of theirs.
+	tree.ReverseIterate(who.String()+"/", who.String()+"0", func(_ string, v any) bool {
+		list = append(list, v.(*Circle))
+		return len(list) >= listSize
+	})
+	return list
+}
 
 // key pads ids so the trees stay in numeric order.
 func key(id int) string {

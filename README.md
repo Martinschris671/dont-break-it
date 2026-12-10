@@ -1,66 +1,144 @@
+![Don't Break It: one habit, your people, one streak](images/banner.svg)
+
 # Don't Break It
 
-**One habit. Two people. One streak.**
+**Keep one habit with your friends, family or team. If the group misses a day, everyone loses the streak.**
 
-Pick a habit and invite a friend. Every day you both check in and confirm each
-other. If either of you misses a day, you both lose the streak.
+[**Open the app**](https://onyx.testnets.gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit/v2) · [How it works](#how-it-works) · [Try it](#try-it-in-5-minutes) · [For developers](#for-developers)
 
-It is a [Gno](https://docs.gno.land) realm on gno.land, built for the Gnome
-Tavern Hackathon. The pages, pictures and data are all on chain, so there is no
-server. The realm has no owner, so nobody can edit a streak.
+Built in [Gno](https://docs.gno.land) for the Gnome Tavern Hackathon. Live on the Onyx testnet.
 
-**[Open the live app](https://onyx.testnets.gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit)** on the Onyx testnet.
+## Why
+
+Habit apps are easy to cheat, because you only answer to yourself. Here, your
+people have to confirm what you did, and your streak is their streak too.
 
 ## How it works
 
-| You want to | Call | Rules |
-|---|---|---|
-| Invite a friend | `NewPact(friend, habit)` | Habit: 1 to 60 characters |
-| Accept an invite | `Accept(id)` | Only the invited friend |
-| Check in | `CheckIn(id, note)` | Once a day each. Note: 1 to 140 characters |
-| Confirm your friend | `Confirm(id)` | Until the end of the next day |
-| Decline or leave | `Leave(id)` | Either partner, at any time |
+1. **Make a circle.** Pick a habit, invite 1 to 7 people and agree on the rules.
+2. **Check in every day.** Say what you did before midnight.
+3. **Confirm each other.** A check-in counts once someone in the circle confirms it.
+4. **Keep the streak.** Seven days in a row earns a shield, which saves one missed day.
 
-- A day counts once both partners have checked in and confirmed each other.
-- Days end at midnight UTC.
-- Seven days together earns a shield, up to two. A shield saves one missed day.
+Each ring is one person. It lights up once their check-in is confirmed:
 
-You need a wallet such as [Adena](https://adena.app). The buttons in the app open it.
+![Example: a streak of 12 days, with two of four people confirmed today](images/streak.svg)
 
-## Use it from another realm
+## Fair rules
 
-```go
-import "gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit"
+Every circle picks its own rules at the start. After that, nobody can change them.
 
-dontbreakit.StreakOf(id)       // the streak today
-dontbreakit.IsPartner(id, who) // is this person in the pact?
-```
+| Rule | What it means |
+|---|---|
+| **Your timezone** | The day ends at midnight where you live |
+| **Grace time** | Up to 12 extra hours to check in for the day before |
+| **Forgiveness** | Up to 3 people may miss a day, as long as at least two are confirmed |
+| **Disputes** | Does a check-in look fake? Vote against it and say why. It needs more yes than no votes, and can be done again |
+| **Clear reasons** | The app always shows who missed a day, and why |
 
-It also emits `PactCreated`, `PactStarted`, `CheckedIn`, `Confirmed`,
-`StreakGrew` and `PactEnded`.
+People can confirm and dispute until the end of the next day. Then that day is final.
 
-## Run it yourself
+## Badges and records
 
-With the [Gno tools](https://docs.gno.land) installed:
+![Example: four of eight badges earned](images/badges.svg)
+
+- **Badges** belong to your wallet. You keep them even if you leave the circle.
+- **History** shows the last four weeks, past streaks and every missed day.
+- **Weekly challenges** change every Monday: Perfect week, Full house and Early birds.
+- **The leaderboard** shows the longest streaks.
+
+## Why it is on a blockchain
+
+- **Nobody can cheat the numbers.** There is no owner or admin, so not even the
+  person who made the app can edit a streak.
+- **The rules are a real agreement.** Everyone can read them, and they stay the same.
+- **Your badges go with you.** Any other app on gno.land can check them.
+- **There is no server to shut down.** The pages, pictures and data are all on chain.
+
+## Try it in 5 minutes
+
+You need Chrome on a computer, and a friend. The coins are free test coins with no value.
+
+1. Install the [Adena](https://adena.app) wallet and switch it to the **Onyx** network.
+2. Get free test coins from the [faucet](https://faucet.gno.land).
+3. Ask your friend to do the same, and to send you their wallet address.
+4. [Open the app](https://onyx.testnets.gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit/v2), choose **Start a circle** and paste the address.
+5. Your friend opens **My circles** and joins. Now check in and confirm each other.
+
+## For developers
+
+### Run it
+
+Install the [Gno tools](https://docs.gno.land), then:
 
 ```sh
-gno test .   # run the tests
-gnodev .     # open the app on http://localhost:8888
+git clone https://github.com/Martinschris671/dont-break-it
+cd dont-break-it
+gno test .   # 56 tests
+gnodev .     # the app on http://localhost:8888
 ```
+
+### How the code is organized
 
 | File | What it does |
 |---|---|
-| `pact.gno` | The streak rules, with no clock or wallet inside |
-| `dontbreakit.gno` | What people and other realms can call |
-| `render.gno` | The pages |
-| `art.gno` | The pictures, drawn as SVG on chain |
-| `*_test.gno` | The tests |
+| [`circle.gno`](circle.gno) | The heart of the app: check-ins, votes, streaks and shields |
+| [`rules.gno`](rules.gno) | Timezones and the rules a circle picks |
+| [`challenge.gno`](challenge.gno) | Weekly challenges |
+| [`records.gno`](records.gno) | Badges, personal records and leaderboards |
+| [`dontbreakit.gno`](dontbreakit.gno) | The functions that people and other apps can call |
+| [`render.gno`](render.gno) | The pages |
+| [`art.gno`](art.gno) | The pictures, drawn as SVG on chain |
+| [`export.gno`](export.gno) | The same data as JSON, for websites |
 
-## Limits
+The streak rules never read the clock or the caller. The time is always passed
+in, so the tests can play through weeks of days in milliseconds.
 
-- A confirmation is your friend's word. Two friends who agree to cheat can.
-- Everything is public, notes included.
-- Lists show the newest 20 pacts, and the leaderboard looks at the newest 100.
+### Functions
+
+| To | Call |
+|---|---|
+| Make a circle | `NewCircle(habit, friends, timezone, grace, misses)` |
+| Invite one more person | `Invite(id, friend)`, founder only |
+| Accept an invite | `Join(id)` |
+| Check in | `CheckIn(id, note)` |
+| Confirm someone | `Confirm(id, who, day)` |
+| Confirm everyone | `ConfirmAll(id)` |
+| Dispute a check-in | `Dispute(id, who, day, reason)` |
+| Decline or leave | `Leave(id)` |
+| Pick your name | `SetName(name)` |
+
+`friends` are wallet addresses with commas between them. `day` is `today` or `yesterday`.
+
+### Use it in your own app
+
+Open a club only to people with a 30-day streak, for example:
+
+```go
+import "gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit/v2"
+
+if !dontbreakit.HasBadge(who, "one-month") {
+	panic("come back after 30 days")
+}
+```
+
+| Function | Returns |
+|---|---|
+| `HasBadge(who, badge)` | Whether someone has a badge |
+| `BadgesOf(who)` | All of their badges |
+| `BestStreakOf(who)` | Their longest streak |
+| `StreakOf(id)` | A circle's streak right now |
+| `FinalStreakOf(id)` | Its streak without the days that can still change |
+| `IsMember(id, who)` | Whether someone is in a circle |
+
+Badges are `first-day`, `one-week`, `one-month`, `hundred`, `one-year`,
+`comeback`, `big-circle` and `challenger`.
+
+## Good to know
+
+- People who agree to cheat together still can, and one person can own several
+  wallets. That is why there are no prizes.
+- Everything on a blockchain is public, so keep private things out of your notes.
 
 ## License
 
