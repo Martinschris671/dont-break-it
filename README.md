@@ -4,7 +4,7 @@
 
 **Keep one habit with your friends, family or team. If the group misses a day, everyone loses the streak.**
 
-[**Open the app**](https://onyx.testnets.gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit/v2) · [How it works](#how-it-works) · [Try it](#try-it-in-5-minutes) · [For developers](#for-developers)
+[**Open the website**](https://martinschris671.github.io/dont-break-it/) · [See it on chain](https://onyx.testnets.gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit/v2) · [How it works](#how-it-works) · [Try it](#try-it-in-5-minutes) · [For developers](#for-developers)
 
 Built in [Gno](https://docs.gno.land) for the Gnome Tavern Hackathon. Live on the Onyx testnet.
 
@@ -53,17 +53,18 @@ People can confirm and dispute until the end of the next day. Then that day is f
   person who made the app can edit a streak.
 - **The rules are a real agreement.** Everyone can read them, and they stay the same.
 - **Your badges go with you.** Any other app on gno.land can check them.
-- **There is no server to shut down.** The pages, pictures and data are all on chain.
+- **There is no server to shut down.** The app also runs on its own on chain, with pages
+  and pictures. The website is a nicer way to use it.
 
 ## Try it in 5 minutes
 
 You need Chrome on a computer, and a friend. The coins are free test coins with no value.
 
-1. Install the [Adena](https://adena.app) wallet and switch it to the **Onyx** network.
-2. Get free test coins from the [faucet](https://faucet.gno.land).
+1. Install the [Adena](https://adena.app) wallet.
+2. Get free test coins from the [faucet](https://faucet.gno.land), on the **Onyx** network.
 3. Ask your friend to do the same, and to send you their wallet address.
-4. [Open the app](https://onyx.testnets.gno.land/r/g154mfsjc2807v78heydp5844xl2jxx9t5muz6n6/dontbreakit/v2), choose **Start a circle** and paste the address.
-5. Your friend opens **My circles** and joins. Now check in and confirm each other.
+4. [Open the website](https://martinschris671.github.io/dont-break-it/), choose **Connect**, then **New circle**, and paste the address.
+5. Your friend connects too, and joins from their home page. Now check in and confirm each other.
 
 ## For developers
 
@@ -90,6 +91,7 @@ gnodev .     # the app on http://localhost:8888
 | [`render.gno`](render.gno) | The pages |
 | [`art.gno`](art.gno) | The pictures, drawn as SVG on chain |
 | [`export.gno`](export.gno) | The same data as JSON, for websites |
+| [`docs/`](docs) | The website: plain HTML, CSS and JavaScript, with nothing to install |
 
 The streak rules never read the clock or the caller. The time is always passed
 in, so the tests can play through weeks of days in milliseconds.
